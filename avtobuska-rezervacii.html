@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BusTicket.js — Автобуска Станица</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #f5f5f5;
+  --bg2:     #ffffff;
+  --bg3:     #ebebeb;
+  --bg4:     #dcdcdc;
+  --bg5:     #cccccc;
+  --panel:   #e0e0e0;
+  --border:  #c0c0c0;
+  --border2: #d5d5d5;
+  --text:    #1a1a1a;
+  --text2:   #555555;
+  --text3:   #888888;
+  --kw:      #0033b3;
+  --str:     #067d17;
+  --num:     #1750eb;
+  --fn:      #7a3e00;
+  --cmt:     #999999;
+  --purple:  #871094;
+  --red:     #c0392b;
+  --cyan:    #0055aa;
+  --line:    #3d3f41;
+  --accent:  #007acc;
+  --font:    'JetBrains Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--font);background:var(--panel);color:var(--text);font-size:13px;display:flex;flex-direction:column;}
+
+/* ── TITLEBAR ── */
+.titlebar{background:#d8d8d8;border-bottom:1px solid #bbb;display:flex;align-items:center;height:26px;padding:0 10px;gap:10px;user-select:none;flex-shrink:0;}
+.tb-icon{color:var(--kw);font-size:14px;}
+.tb-title{color:#555;font-size:11px;flex:1;}
+.tb-dots{display:flex;gap:5px;}
+.tb-dots span{width:11px;height:11px;border-radius:50%;border:1px solid rgba(0,0,0,.3);}
+.dot-r{background:#ff5f56;}.dot-y{background:#ffbd2e;}.dot-g{background:#27c93f;}
+
+/* ── MENUBAR ── */
+.menubar{background:#f0f0f0;border-bottom:1px solid #ccc;display:flex;align-items:center;height:22px;padding:0 4px;gap:2px;flex-shrink:0;}
+.mi{padding:2px 8px;font-size:11px;color:var(--text2);cursor:pointer;border-radius:2px;}
+.mi:hover{background:#d0d0d0;color:var(--text);}
+
+/* ── TABS ── */
+.tabs{background:#f5f5f5;border-bottom:1px solid #ccc;display:flex;align-items:flex-end;padding:3px 4px 0;gap:1px;flex-shrink:0;overflow-x:auto;}
+.tabs::-webkit-scrollbar{height:3px;}
+.tabs::-webkit-scrollbar-thumb{background:#aaa;}
+.tab{display:flex;align-items:center;gap:5px;padding:4px 12px;font-size:11px;cursor:pointer;border:1px solid transparent;border-bottom:none;border-radius:3px 3px 0 0;background:#f0f0f0;color:#555;white-space:nowrap;min-width:90px;}
+.tab:hover{background:#f0f0f0;color:#999;}
+.tab.active{background:var(--bg2);color:var(--text);border-color:#3a3a3a;border-bottom-color:var(--bg2);}
+.tdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.tx{margin-left:auto;font-size:10px;color:#555;cursor:pointer;padding:0 1px;}
+.tx:hover{color:#555;}
+
+/* ── BODY ── */
+.app{display:flex;flex:1;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+.sidebar{width:190px;background:#e8e8e8;border-right:1px solid #111;display:flex;flex-direction:column;flex-shrink:0;}
+.sb-hdr{padding:6px 10px;font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:#777;border-bottom:1px solid #ccc;background:#d8d8d8;}
+.sb-item{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:11px;cursor:pointer;color:var(--text);transition:background .1s;border-left:2px solid transparent;}
+.sb-item:hover{background:#1f2124;}
+.sb-item.active{background:#cde4f5;border-left-color:#2470b3;color:#0a2a4a;}
+.sb-icon{font-size:12px;width:14px;text-align:center;}
+.sb-cnt{margin-left:auto;background:#ececec;color:#555;font-size:9px;padding:1px 5px;border-radius:2px;}
+.sb-sep{height:1px;background:#d8d8d8;margin:4px 0;}
+.sb-footer{margin-top:auto;border-top:1px solid #111;padding:8px;text-align:center;font-size:9px;color:#1a1a1a;}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg2);}
+
+/* ── TOOLBAR ── */
+.toolbar{background:#f5f5f5;border-bottom:1px solid #ccc;padding:5px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.search-wrap{display:flex;align-items:center;gap:6px;background:#d8d8d8;border:1px solid #333;border-radius:2px;padding:2px 8px;width:220px;}
+.search-wrap:focus-within{border-color:var(--accent);}
+.search-ico{color:#777;font-size:11px;}
+.search-inp{background:transparent;border:none;color:#1a1a1a;font-family:var(--font);font-size:11px;outline:none;width:100%;}
+.search-inp::placeholder{color:#777;}
+
+/* ── EDITOR ── */
+.editor{display:flex;flex:1;overflow:hidden;}
+.lnums{width:42px;background:var(--bg2);border-right:1px solid var(--border2);padding:8px 0;flex-shrink:0;overflow:hidden;}
+.ln{padding:0 8px 0 0;color:#555;font-size:11px;line-height:21px;height:21px;text-align:right;}
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 14px;}
+.content::-webkit-scrollbar{width:8px;}
+.content::-webkit-scrollbar-track{background:var(--bg2);}
+.content::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:2px;}
+.content::-webkit-scrollbar-thumb:hover{background:#4a4a4a;}
+
+/* ── PANELS ── */
+.panel{display:none;}
+.panel.active{display:block;animation:fadeIn .12s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── COMMENT / SYNTAX ── */
+.cmt{color:var(--cmt);font-size:11px;line-height:21px;font-style:italic;}
+.kw{color:var(--kw);}
+.str{color:var(--str);}
+.num{color:var(--num);}
+.fn{color:var(--fn);}
+.pur{color:var(--purple);}
+.cy{color:var(--cyan);}
+
+/* ── SECTION HDR ── */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:7px;border-bottom:1px solid var(--border);}
+.sec-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--kw);font-weight:600;}
+.sp{height:10px;}
+
+/* ── STATS ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.stat{background:#f0f0f0;border:1px solid var(--border);border-radius:2px;padding:10px 12px;}
+.stat-lbl{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#777;margin-bottom:4px;}
+.stat-val{font-size:18px;font-weight:600;line-height:1;}
+.stat-sub{font-size:9px;color:#555;margin-top:3px;}
+
+/* ── TABLE ── */
+.tbl{width:100%;border-collapse:collapse;font-size:11px;}
+.tbl th{background:#d8d8d8;color:#555;padding:5px 9px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #ccc;border-right:1px solid #ddd;font-weight:500;}
+.tbl td{padding:6px 9px;border-bottom:1px solid #252527;border-right:1px solid #ddd;color:var(--text);vertical-align:middle;}
+.tbl tr:hover td{background:#f0f0f0;}
+.tbl td:last-child,.tbl th:last-child{border-right:none;}
+
+/* ── BADGE ── */
+.badge{display:inline-block;padding:1px 6px;border-radius:2px;font-size:9px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;}
+.bg-g{background:#d4edda;color:#1a5c2a;border:1px solid #8bc49a;}
+.bg-r{background:#fde8e8;color:#8b1a1a;border:1px solid #e8a0a0;}
+.bg-y{background:#fef3cd;color:#7a5800;border:1px solid #d4a820;}
+.bg-b{background:#d0e8f5;color:#0a4a70;border:1px solid #5a9dc9;}
+.bg-gray{background:#ececec;color:#555;border:1px solid #bbb;}
+.bg-o{background:#3a2a1a;color:#7a3e00;border:1px solid #5a3a2a;}
+
+/* ── CARDS ── */
+.card{background:#f0f0f0;border:1px solid var(--border);border-radius:2px;padding:11px 13px;margin-bottom:8px;}
+.card-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #2a2a2a;}
+.card-title{font-size:11px;color:var(--fn);font-weight:500;}
+.card-sub{font-size:10px;color:#555;margin-top:2px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+
+/* ── MINI INFO ── */
+.info-row{display:flex;gap:16px;font-size:11px;flex-wrap:wrap;}
+.info-item{display:flex;flex-direction:column;gap:2px;}
+.info-lbl{font-size:9px;color:#777;text-transform:uppercase;letter-spacing:.5px;}
+.info-val{color:var(--text);}
+
+/* ── SEAT MAP ── */
+.bus-wrap{display:flex;gap:20px;align-items:flex-start;}
+.bus-outer{background:#e8e8e8;border:2px solid #3a3a3a;border-radius:6px 6px 4px 4px;padding:12px 10px;width:280px;flex-shrink:0;}
+.bus-front{text-align:center;font-size:9px;color:#777;text-transform:uppercase;letter-spacing:1px;padding-bottom:8px;border-bottom:1px solid #2a2a2a;margin-bottom:10px;}
+.bus-aisle{display:flex;gap:4px;justify-content:center;margin-bottom:4px;}
+.seat-group{display:flex;gap:3px;}
+.seat{width:28px;height:28px;border:1px solid #bbb;border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:9px;color:#555;transition:all .1s;background:#f0f0f0;position:relative;}
+.seat:hover:not(.taken){border-color:var(--accent);color:var(--accent);background:#e0f0fa;}
+.seat.taken{background:#fde8e8;border-color:#5a2a2a;color:#6a3a3a;cursor:not-allowed;}
+.seat.selected{background:#0d3a5e;border-color:var(--accent);color:#7ab8e8;}
+.seat.aisle-gap{width:12px;background:transparent;border:none;cursor:default;}
+.seat-legend{display:flex;gap:10px;font-size:9px;color:#555;margin-top:8px;justify-content:center;}
+.seat-legend span{display:flex;align-items:center;gap:4px;}
+.seat-legend .sq{width:10px;height:10px;border-radius:2px;border:1px solid;}
+.bus-info{flex:1;}
+.selected-seats-list{background:#d8d8d8;border:1px solid #2a2a2a;border-radius:2px;padding:8px;min-height:60px;font-size:11px;}
+.selected-seat-tag{display:inline-block;background:#0d3a5e;border:1px solid var(--accent);color:#7ab8e8;padding:2px 7px;border-radius:2px;font-size:10px;margin:2px;}
+
+/* ── ROUTE CARD ── */
+.route-card{background:#e8e8e8;border:1px solid var(--border);border-radius:2px;padding:10px 12px;margin-bottom:6px;cursor:pointer;transition:all .1s;display:flex;align-items:center;gap:12px;}
+.route-card:hover{border-color:#555;background:#f5f5f5;}
+.route-card.selected-route{border-color:var(--accent);background:#0d1f2e;}
+.route-arrow{color:#777;font-size:16px;}
+.route-city{font-size:13px;font-weight:500;}
+.route-time{font-size:11px;color:var(--num);}
+.route-dur{font-size:10px;color:#555;}
+.route-price{font-size:14px;color:var(--str);font-weight:600;margin-left:auto;}
+.route-seats{font-size:10px;color:#555;}
+
+/* ── TIMETABLE ── */
+.tt-row{display:grid;grid-template-columns:80px 1fr 80px 70px 80px 60px 80px;gap:0;border-bottom:1px solid #252527;}
+.tt-row:hover{background:#f0f0f0;}
+.tt-cell{padding:6px 9px;font-size:11px;border-right:1px solid #ddd;}
+.tt-cell:last-child{border-right:none;}
+.tt-hdr{background:#d8d8d8;font-size:9px;color:#555;text-transform:uppercase;letter-spacing:1px;}
+
+/* ── FORM ── */
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fl{font-size:10px;color:#555;letter-spacing:.3px;}
+.fi,.fs,.fta{background:#d8d8d8;border:1px solid #333;color:var(--text);font-family:var(--font);font-size:11px;padding:5px 7px;border-radius:2px;outline:none;transition:border .1s;width:100%;}
+.fi:focus,.fs:focus,.fta:focus{border-color:var(--accent);background:#e8f2fb;}
+.fs option{background:#f5f5f5;}
+.fta{resize:vertical;min-height:50px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.full{grid-column:1/-1;}
+.divider{height:1px;background:var(--border2);margin:10px 0;}
+
+/* ── BTN ── */
+.btn{padding:4px 11px;font-family:var(--font);font-size:11px;cursor:pointer;border-radius:2px;border:1px solid;transition:all .1s;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+.btn-p{background:#1565a0;border-color:#1a6a9e;color:#7ab8e8;}
+.btn-p:hover{background:#1a7abf;}
+.btn-s{background:#1e6b1e;border-color:#2a5a2a;color:#7ac97a;}
+.btn-s:hover{background:#267a26;}
+.btn-d{background:#fde8e8;border-color:#5a2a2a;color:#8b1a1a;}
+.btn-d:hover{background:#e8a0a0;}
+.btn-g{background:#f0f0f0;border-color:#bbb;color:#1a1a1a;}
+.btn-g:hover{background:#d0d0d0;}
+.btn-o{background:#fde8d0;border-color:#5a3318;color:#7a3e00;}
+.btn-o:hover{background:#d4a050;}
+
+/* ── MODAL ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:999;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:#f5f5f5;border:1px solid #bbb;border-radius:3px;width:520px;max-width:96vw;max-height:92vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.7);}
+.modal::-webkit-scrollbar{width:6px;}
+.modal::-webkit-scrollbar-thumb{background:#3a3a3a;}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#d8d8d8;border-bottom:1px solid #ccc;font-size:11px;color:var(--fn);}
+.modal-x{cursor:pointer;color:#555;font-size:13px;width:18px;height:18px;display:flex;align-items:center;justify-content:center;border-radius:2px;}
+.modal-x:hover{background:#3c3c3c;color:#555;}
+.modal-body{padding:14px;}
+.modal-footer{padding:8px 14px;border-top:1px solid #2a2a2a;display:flex;justify-content:flex-end;gap:6px;}
+
+/* ── STATUSBAR ── */
+.statusbar{background:#1565a0;color:#fff;height:20px;display:flex;align-items:center;padding:0 10px;font-size:10px;gap:12px;border-top:1px solid #0d4f80;flex-shrink:0;}
+.sb-s{display:flex;align-items:center;gap:4px;opacity:.9;}
+.sb-div{opacity:.3;}
+
+/* ── PRINT TICKET ── */
+.ticket{background:#d8d8d8;border:1px solid #bbb;border-radius:3px;padding:14px;font-size:11px;position:relative;overflow:hidden;}
+.ticket::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kw);}
+.ticket-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed #ccc;}
+.ticket-id{font-size:16px;font-weight:700;color:var(--fn);letter-spacing:1px;}
+.ticket-route{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.ticket-city{font-size:16px;font-weight:600;}
+.ticket-arrow{color:#777;font-size:20px;}
+.qr{width:60px;height:60px;background:#1a1a1a;border:1px solid #bbb;border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#1a1a1a;text-align:center;}
+
+/* scrollbar thin */
+::-webkit-scrollbar{width:7px;height:7px;}
+::-webkit-scrollbar-track{background:#d8d8d8;}
+::-webkit-scrollbar-thumb{background:#bbb;border-radius:2px;}
+::-webkit-scrollbar-thumb:hover{background:#aaa;}
+</style>
+</head>
+<body>
+
+<!-- TITLEBAR -->
+<div class="titlebar">
+  <span class="tb-icon">🚌</span>
+  <span class="tb-title">BusTicket.js — Систем за резервација на билети · Автобуска Станица Скопје</span>
+  <div class="tb-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+</div>
+
+<!-- MENUBAR -->
+<div class="menubar">
+  <span class="mi">Датотека</span><span class="mi">Уреди</span><span class="mi">Линии</span>
+  <span class="mi">Возила</span><span class="mi">Извештаи</span><span class="mi">Помош</span>
+</div>
+
+<!-- TABS -->
+<div class="tabs" id="tabsBar">
+  <div class="tab active" data-tab="dashboard" onclick="switchTab(this,'dashboard')">
+    <span class="tdot" style="background:#ffc66d"></span>dashboard.js<span class="tx">×</span></div>
+  <div class="tab" data-tab="rezervacii" onclick="switchTab(this,'rezervacii')">
+    <span class="tdot" style="background:#6a8759"></span>rezervacii.js<span class="tx">×</span></div>
+  <div class="tab" data-tab="polasoci" onclick="switchTab(this,'polasoci')">
+    <span class="tdot" style="background:#6897bb"></span>polasoci.js<span class="tx">×</span></div>
+  <div class="tab" data-tab="sedista" onclick="switchTab(this,'sedista')">
+    <span class="tdot" style="background:#9876aa"></span>sedista.js<span class="tx">×</span></div>
+  <div class="tab" data-tab="linii" onclick="switchTab(this,'linii')">
+    <span class="tdot" style="background:#cc7832"></span>linii.js<span class="tx">×</span></div>
+  <div class="tab" data-tab="vozila" onclick="switchTab(this,'vozila')">
+    <span class="tdot" style="background:#bc3f3c"></span>vozila.js<span class="tx">×</span></div>
+  <div class="tab" data-tab="bileti" onclick="switchTab(this,'bileti')">
+    <span class="tdot" style="background:#287bde"></span>bileti.js<span class="tx">×</span></div>
+</div>
+
+<!-- APP BODY -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-hdr">Навигација</div>
+    <div class="sb-item active" onclick="switchSB(this,'dashboard')"><span class="sb-icon">◈</span>Преглед</div>
+    <div class="sb-item" onclick="switchSB(this,'rezervacii')"><span class="sb-icon">◇</span>Резервации<span class="sb-cnt" id="sb-cnt-r">0</span></div>
+    <div class="sb-item" onclick="switchSB(this,'polasoci')"><span class="sb-icon">▶</span>Поласоци<span class="sb-cnt" id="sb-cnt-p">0</span></div>
+    <div class="sb-item" onclick="switchSB(this,'sedista')"><span class="sb-icon">▦</span>Седишта</div>
+    <div class="sb-sep"></div>
+    <div class="sb-item" onclick="switchSB(this,'linii')"><span class="sb-icon">⇄</span>Линии<span class="sb-cnt" id="sb-cnt-l">0</span></div>
+    <div class="sb-item" onclick="switchSB(this,'vozila')"><span class="sb-icon">🚌</span>Возила<span class="sb-cnt" id="sb-cnt-v">0</span></div>
+    <div class="sb-sep"></div>
+    <div class="sb-item" onclick="switchSB(this,'bileti')"><span class="sb-icon">🎫</span>Билети</div>
+    <div class="sb-footer">BusTicket v1.0.0</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-ico">⌕</span>
+        <input class="search-inp" placeholder="Пребарај патници, поласоци..." oninput="globalSearch(this.value)">
+      </div>
+      <button class="btn btn-s" onclick="openModal('addRez')">+ Нова резервација</button>
+      <button class="btn btn-p" onclick="openModal('addPolasok')">+ Нов поласок</button>
+      <button class="btn btn-g" onclick="openModal('addLinija')">+ Линија</button>
+      <div style="margin-left:auto;font-size:10px;color:#777;" id="toolbarTime"></div>
+    </div>
+
+    <!-- EDITOR -->
+    <div class="editor">
+      <div class="lnums" id="lnums"></div>
+      <div class="content">
+
+        <!-- ═══ DASHBOARD ═══ -->
+        <div class="panel active" id="panel-dashboard">
+          <div class="cmt">// dashboard.js — Главен преглед · Автобуска Станица Скопје</div>
+          <div class="cmt">// Генерирано: <span id="dashTime"></span></div>
+          <div class="sp"></div>
+
+          <div class="stats" id="dashStats"></div>
+
+          <div class="grid2" style="gap:10px;margin-bottom:10px;">
+            <div class="card">
+              <div class="card-hdr">
+                <div><div class="card-title">// Денешни поласоци</div><div class="card-sub" id="dashTodayLabel"></div></div>
+              </div>
+              <table class="tbl"><thead><tr><th>Час</th><th>Линија</th><th>Дестинација</th><th>Статус</th></tr></thead>
+              <tbody id="dashDepartures"></tbody></table>
+            </div>
+            <div class="card">
+              <div class="card-hdr">
+                <div><div class="card-title">// Последни резервации</div></div>
+                <button class="btn btn-s" style="font-size:10px;padding:2px 7px;" onclick="switchSB(document.querySelector('.sb-item:nth-child(2)'),'rezervacii')">Сите →</button>
+              </div>
+              <table class="tbl"><thead><tr><th>Патник</th><th>Линија</th><th>Час</th><th>Статус</th></tr></thead>
+              <tbody id="dashRecentRez"></tbody></table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr"><div class="card-title">// Активни линии — брз преглед</div></div>
+            <div id="dashLinii" class="grid4" style="gap:8px;"></div>
+          </div>
+        </div>
+
+        <!-- ═══ REZERVACII ═══ -->
+        <div class="panel" id="panel-rezervacii">
+          <div class="cmt">// rezervacii.js — Управување со резервации на билети</div>
+          <div class="sp"></div>
+          <div class="sec-hdr">
+            <span class="sec-title">Резервации</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select class="fs" style="width:130px;padding:3px 6px;" onchange="filterRez(this.value)">
+                <option value="">Сите статуси</option>
+                <option>Потврдена</option><option>Чека</option><option>Откажана</option><option>Завршена</option>
+              </select>
+              <select class="fs" style="width:150px;padding:3px 6px;" onchange="filterRezLinija(this.value)" id="filterLinijaSelect">
+                <option value="">Сите линии</option>
+              </select>
+              <button class="btn btn-s" onclick="openModal('addRez')">+ Нова</button>
+            </div>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>#</th><th>Патник</th><th>Тел</th><th>Линија</th><th>Поласок</th><th>Час</th><th>Седиште</th><th>Цена</th><th>Статус</th><th>Акции</th></tr></thead>
+            <tbody id="rezBody"></tbody>
+          </table>
+        </div>
+
+        <!-- ═══ POLASOCI ═══ -->
+        <div class="panel" id="panel-polasoci">
+          <div class="cmt">// polasoci.js — Поласоци и возен ред</div>
+          <div class="sp"></div>
+          <div class="sec-hdr">
+            <span class="sec-title">Поласоци</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input class="fi" type="date" id="polasokDateFilter" style="width:140px;padding:3px 6px;" onchange="filterPolasoci()">
+              <button class="btn btn-p" onclick="openModal('addPolasok')">+ Нов поласок</button>
+            </div>
+          </div>
+          <div class="tt-row" style="background:#d8d8d8;">
+            <div class="tt-cell tt-hdr">Час</div>
+            <div class="tt-cell tt-hdr">Линија / Дестинација</div>
+            <div class="tt-cell tt-hdr">Возило</div>
+            <div class="tt-cell tt-hdr">Возач</div>
+            <div class="tt-cell tt-hdr">Времетр.</div>
+            <div class="tt-cell tt-hdr">Цена</div>
+            <div class="tt-cell tt-hdr" style="border-right:none;">Статус</div>
+          </div>
+          <div id="polasociBody"></div>
+        </div>
+
+        <!-- ═══ SEDISTA ═══ -->
+        <div class="panel" id="panel-sedista">
+          <div class="cmt">// sedista.js — Интерактивна мапа на седишта</div>
+          <div class="sp"></div>
+          <div class="sec-hdr">
+            <span class="sec-title">Избор на седиште</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select class="fs" style="width:200px;padding:3px 6px;" onchange="loadSeatMap(this.value)" id="polasokForSeats">
+                <option value="">-- Изберете поласок --</option>
+              </select>
+            </div>
+          </div>
+          <div class="bus-wrap">
+            <div>
+              <div class="bus-outer">
+                <div class="bus-front">🚌 Возач напред</div>
+                <div id="seatMapGrid"></div>
+                <div class="seat-legend">
+                  <span><span class="sq" style="background:#f0f0f0;border-color:#3a3a3a;"></span>Слободно</span>
+                  <span><span class="sq" style="background:#fde8e8;border-color:#5a2a2a;"></span>Зафатено</span>
+                  <span><span class="sq" style="background:#0d3a5e;border-color:#007acc;"></span>Избрано</span>
+                </div>
+              </div>
+            </div>
+            <div class="bus-info">
+              <div class="card" style="margin-bottom:8px;">
+                <div class="card-title" style="margin-bottom:8px;">// Избрани седишта</div>
+                <div class="selected-seats-list" id="selectedSeatsList"><span style="color:#777;">// Кликни на седиште за да го избереш</span></div>
+                <div style="margin-top:8px;font-size:10px;color:#555;">Вкупно: <span class="num" id="seatTotal">0</span> МКД</div>
+              </div>
+              <div class="card">
+                <div class="card-title" style="margin-bottom:8px;">// Патник</div>
+                <div class="form-grid" style="gap:8px;">
+                  <div class="fg"><label class="fl">Ime</label><input class="fi" id="seat-name" placeholder="Име Презиме"></div>
+                  <div class="fg"><label class="fl">Телефон</label><input class="fi" id="seat-phone" placeholder="+389..."></div>
+                </div>
+                <div style="margin-top:8px;">
+                  <button class="btn btn-s" style="width:100%;" onclick="bookSelectedSeats()">🎫 Резервирај избрани седишта</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ LINII ═══ -->
+        <div class="panel" id="panel-linii">
+          <div class="cmt">// linii.js — Автобуски линии</div>
+          <div class="sp"></div>
+          <div class="sec-hdr">
+            <span class="sec-title">Линии</span>
+            <button class="btn btn-s" onclick="openModal('addLinija')">+ Нова линија</button>
+          </div>
+          <div id="liniiCards"></div>
+        </div>
+
+        <!-- ═══ VOZILA ═══ -->
+        <div class="panel" id="panel-vozila">
+          <div class="cmt">// vozila.js — Возен парк</div>
+          <div class="sp"></div>
+          <div class="sec-hdr">
+            <span class="sec-title">Возила</span>
+            <button class="btn btn-s" onclick="openModal('addVozilo')">+ Ново возило</button>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>Рег. број</th><th>Марка/Модел</th><th>Капацитет</th><th>Гориво</th><th>Следен сервис</th><th>Статус</th><th>Акции</th></tr></thead>
+            <tbody id="vozilaBody"></tbody>
+          </table>
+        </div>
+
+        <!-- ═══ BILETI ═══ -->
+        <div class="panel" id="panel-bileti">
+          <div class="cmt">// bileti.js — Издадени билети</div>
+          <div class="sp"></div>
+          <div class="sec-hdr">
+            <span class="sec-title">Билети</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-g" onclick="printAll()">🖨 Печати извештај</button>
+            </div>
+          </div>
+          <div id="biletiList"></div>
+        </div>
+
+      </div><!-- content -->
+    </div><!-- editor -->
+  </div><!-- main -->
+</div><!-- app -->
+
+<!-- STATUSBAR -->
+<div class="statusbar">
+  <div class="sb-s">🚌 BusTicket</div>
+  <div class="sb-div">|</div>
+  <div class="sb-s">JS · UTF-8</div>
+  <div class="sb-div">|</div>
+  <div class="sb-s" id="sbStatus">Подготвено</div>
+  <div class="sb-div">|</div>
+  <div class="sb-s" id="sbRezCount"></div>
+  <div class="sb-div">|</div>
+  <div class="sb-s" id="sbClock"></div>
+</div>
+
+<!-- ═══════════════ MODALS ═══════════════ -->
+
+<!-- ADD REZERVACIJA -->
+<div class="overlay" id="modal-addRez">
+  <div class="modal">
+    <div class="modal-hdr"><span>// nova_rezervacija() — Нова резервација на билет</span><span class="modal-x" onclick="closeModal('addRez')">×</span></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="fg"><label class="fl">Патник — Ime Prezime</label><input class="fi" id="r-name" placeholder="Мартина Ристовска"></div>
+        <div class="fg"><label class="fl">Телефон</label><input class="fi" id="r-phone" placeholder="+389 7x xxx xxx"></div>
+        <div class="fg full"><label class="fl">Линија / Поласок</label>
+          <select class="fs" id="r-polasok"><option value="">-- Изберете поласок --</option></select></div>
+        <div class="fg"><label class="fl">Број на седиште</label><input class="fi" id="r-seat" type="number" min="1" max="50" placeholder="14"></div>
+        <div class="fg"><label class="fl">Вид билет</label>
+          <select class="fs" id="r-type">
+            <option>Еднонасочен</option><option>Повратен</option><option>Студентски</option><option>Пензионерски</option>
+          </select></div>
+        <div class="fg"><label class="fl">Цена (МКД)</label><input class="fi" id="r-price" type="number" placeholder="380"></div>
+        <div class="fg"><label class="fl">Статус</label>
+          <select class="fs" id="r-status"><option>Потврдена</option><option>Чека</option><option>Откажана</option></select></div>
+        <div class="fg full"><label class="fl">Белешка</label><textarea class="fta" id="r-note" placeholder="// Специјални барања..."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-g" onclick="closeModal('addRez')">Откажи</button>
+      <button class="btn btn-s" onclick="saveRez()">🎫 Зачувај билет</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD POLASOK -->
+<div class="overlay" id="modal-addPolasok">
+  <div class="modal">
+    <div class="modal-hdr"><span>// nov_polasok() — Нов поласок</span><span class="modal-x" onclick="closeModal('addPolasok')">×</span></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="fg full"><label class="fl">Линија</label>
+          <select class="fs" id="p-linija"><option value="">-- Изберете линија --</option></select></div>
+        <div class="fg"><label class="fl">Датум</label><input class="fi" id="p-date" type="date"></div>
+        <div class="fg"><label class="fl">Час на поласок</label><input class="fi" id="p-time" type="time" value="08:00"></div>
+        <div class="fg"><label class="fl">Возило</label>
+          <select class="fs" id="p-vozilo"><option value="">-- Изберете возило --</option></select></div>
+        <div class="fg"><label class="fl">Возач</label><input class="fi" id="p-vozac" placeholder="Име Презиме"></div>
+        <div class="fg"><label class="fl">Цена (МКД)</label><input class="fi" id="p-price" type="number" placeholder="380"></div>
+        <div class="fg"><label class="fl">Статус</label>
+          <select class="fs" id="p-status"><option>Активен</option><option>Откажан</option><option>Завршен</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-g" onclick="closeModal('addPolasok')">Откажи</button>
+      <button class="btn btn-s" onclick="savePolasok()">Зачувај поласок</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD LINIJA -->
+<div class="overlay" id="modal-addLinija">
+  <div class="modal">
+    <div class="modal-hdr"><span>// nova_linija() — Нова автобуска линија</span><span class="modal-x" onclick="closeModal('addLinija')">×</span></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="fg"><label class="fl">Тргнувачко место</label><input class="fi" id="l-od" placeholder="Скопје"></div>
+        <div class="fg"><label class="fl">Дестинација</label><input class="fi" id="l-do" placeholder="Охрид"></div>
+        <div class="fg"><label class="fl">Растојание (km)</label><input class="fi" id="l-km" type="number" placeholder="170"></div>
+        <div class="fg"><label class="fl">Времетраење</label><input class="fi" id="l-dur" placeholder="2ч 30мин"></div>
+        <div class="fg"><label class="fl">Цена (МКД)</label><input class="fi" id="l-price" type="number" placeholder="380"></div>
+        <div class="fg"><label class="fl">Фреквентност</label>
+          <select class="fs" id="l-freq"><option>Дневно</option><option>Неколку пати дневно</option><option>Викенди</option></select></div>
+        <div class="fg full"><label class="fl">Меѓупостојки (comma separated)</label><input class="fi" id="l-stops" placeholder="Велес, Прилеп, Битола"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-g" onclick="closeModal('addLinija')">Откажи</button>
+      <button class="btn btn-s" onclick="saveLinija()">Зачувај линија</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD VOZILO -->
+<div class="overlay" id="modal-addVozilo">
+  <div class="modal">
+    <div class="modal-hdr"><span>// novo_vozilo() — Ново возило</span><span class="modal-x" onclick="closeModal('addVozilo')">×</span></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="fg"><label class="fl">Регистарски број</label><input class="fi" id="v-reg" placeholder="SK-1234-AB"></div>
+        <div class="fg"><label class="fl">Марка / Модел</label><input class="fi" id="v-model" placeholder="Mercedes Tourismo"></div>
+        <div class="fg"><label class="fl">Капацитет (седишта)</label><input class="fi" id="v-cap" type="number" placeholder="50"></div>
+        <div class="fg"><label class="fl">Тип гориво</label>
+          <select class="fs" id="v-fuel"><option>Дизел</option><option>CNG</option><option>Електричен</option><option>Хибриден</option></select></div>
+        <div class="fg"><label class="fl">Следен сервис</label><input class="fi" id="v-service" type="date"></div>
+        <div class="fg"><label class="fl">Статус</label>
+          <select class="fs" id="v-status"><option>Активен</option><option>Сервис</option><option>Неактивен</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-g" onclick="closeModal('addVozilo')">Откажи</button>
+      <button class="btn btn-s" onclick="saveVozilo()">Зачувај возило</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+//  DATA
+// ════════════════════════════════════════
+
+const linii = [
+  {id:1,od:'Скопје',do:'Охрид',km:170,dur:'2ч 45мин',price:380,freq:'Неколку пати дневно',stops:'Велес, Прилеп, Битола',active:true},
+  {id:2,od:'Скопје',do:'Битола',km:160,dur:'2ч 30мин',price:350,freq:'Дневно',stops:'Велес, Прилеп',active:true},
+  {id:3,od:'Скопје',do:'Струмица',km:120,dur:'1ч 45мин',price:280,freq:'Дневно',stops:'Штип',active:true},
+  {id:4,od:'Скопје',do:'Тетово',km:44,dur:'45мин',price:120,freq:'Неколку пати дневно',stops:'',active:true},
+  {id:5,od:'Скопје',do:'Гостивар',km:70,dur:'1ч 15мин',price:180,freq:'Дневно',stops:'Тетово',active:true},
+  {id:6,od:'Скопје',do:'Кавадарци',km:90,dur:'1ч 20мин',price:200,freq:'Дневно',stops:'Велес',active:false},
+];
+
+const vozila = [
+  {id:1,reg:'SK-1234-AB',model:'Mercedes Tourismo',cap:50,fuel:'Дизел',nextService:'2025-06-15',status:'Активен'},
+  {id:2,reg:'SK-5678-CD',model:'Setra S 516 HD',cap:48,fuel:'Дизел',nextService:'2025-05-20',status:'Активен'},
+  {id:3,reg:'SK-9012-EF',model:'Volvo 9700',cap:52,fuel:'Дизел',nextService:'2025-07-10',status:'Сервис'},
+  {id:4,reg:'SK-3456-GH',model:'MAN Lion\'s Coach',cap:50,fuel:'Дизел',nextService:'2025-08-01',status:'Активен'},
+  {id:5,reg:'SK-7890-IJ',model:'Neoplan Cityliner',cap:44,fuel:'CNG',nextService:'2025-09-15',status:'Активен'},
+];
+
+const today = new Date().toISOString().split('T')[0];
+
+const polasoci = [
+  {id:1,linijaId:1,date:today,time:'06:00',voziloId:1,vozac:'Иван Петровски',price:380,status:'Активен',booked:[]},
+  {id:2,linijaId:2,date:today,time:'07:30',voziloId:2,vozac:'Марко Јовановски',price:350,status:'Активен',booked:[]},
+  {id:3,linijaId:3,date:today,time:'08:15',voziloId:4,vozac:'Стевче Ристовски',price:280,status:'Активен',booked:[]},
+  {id:4,linijaId:4,date:today,time:'09:00',voziloId:1,vozac:'Никола Стоилков',price:120,status:'Активен',booked:[]},
+  {id:5,linijaId:1,date:today,time:'10:30',voziloId:5,vozac:'Драган Митевски',price:380,status:'Активен',booked:[]},
+  {id:6,linijaId:5,date:today,time:'11:45',voziloId:2,vozac:'Борис Коцевски',price:180,status:'Активен',booked:[]},
+  {id:7,linijaId:2,date:today,time:'13:00',voziloId:4,vozac:'Марко Јовановски',price:350,status:'Активен',booked:[]},
+  {id:8,linijaId:3,date:today,time:'14:30',voziloId:1,vozac:'Иван Петровски',price:280,status:'Откажан',booked:[]},
+  {id:9,linijaId:1,date:today,time:'16:00',voziloId:5,vozac:'Стевче Ристовски',price:380,status:'Активен',booked:[]},
+  {id:10,linijaId:4,date:today,time:'18:00',voziloId:2,vozac:'Никола Стоилков',price:120,status:'Активен',booked:[]},
+];
+
+const rezervacii = [
+  {id:1,name:'Ана Петровска',phone:'+389 71 234 567',polasokId:1,seat:12,type:'Еднонасочен',price:380,status:'Потврдена',note:''},
+  {id:2,name:'Борис Јовановски',phone:'+389 70 345 678',polasokId:1,seat:8,type:'Повратен',price:760,status:'Потврдена',note:''},
+  {id:3,name:'Цвета Ристеска',phone:'+389 72 456 789',polasokId:2,seat:15,type:'Студентски',price:210,status:'Потврдена',note:'Студент УКИМ'},
+  {id:4,name:'Драган Стоилков',phone:'+389 78 567 890',polasokId:3,seat:3,type:'Пензионерски',price:168,status:'Потврдена',note:''},
+  {id:5,name:'Елена Коцева',phone:'+389 71 678 901',polasokId:5,seat:22,type:'Еднонасочен',price:380,status:'Чека',note:''},
+  {id:6,name:'Филип Мирчевски',phone:'+389 75 789 012',polasokId:2,seat:7,type:'Еднонасочен',price:350,status:'Откажана',note:'Отказ'},
+  {id:7,name:'Гоце Ристовски',phone:'+389 70 890 123',polasokId:4,seat:1,type:'Еднонасочен',price:120,status:'Потврдена',note:'Прв ред'},
+  {id:8,name:'Хана Попоска',phone:'+389 72 901 234',polasokId:6,seat:18,type:'Еднонасочен',price:180,status:'Потврдена',note:''},
+  {id:9,name:'Иван Тодороски',phone:'+389 71 012 345',polasokId:9,seat:33,type:'Повратен',price:760,status:'Потврдена',note:''},
+  {id:10,name:'Јована Николиќ',phone:'+389 70 123 456',polasokId:1,seat:25,type:'Студентски',price:210,status:'Потврдена',note:''},
+];
+
+// preload booked seats
+rezervacii.forEach(r=>{
+  const p = polasoci.find(x=>x.id===r.polasokId);
+  if(p && !p.booked.includes(r.seat)) p.booked.push(r.seat);
+});
+
+// ════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════
+
+function linijaLabel(id){
+  const l=linii.find(x=>x.id===id);
+  return l?`${l.od} → ${l.do}`:'—';
+}
+function polasokLabel(id){
+  const p=polasoci.find(x=>x.id===id);
+  if(!p) return '—';
+  return `${linijaLabel(p.linijaId)} · ${p.date} ${p.time}`;
+}
+function voziloLabel(id){
+  const v=vozila.find(x=>x.id===id);
+  return v?`${v.reg} (${v.model})`:'—';
+}
+
+function statusBadge(s){
+  const m={
+    'Потврдена':'bg-g','Активен':'bg-g',
+    'Чека':'bg-y','Завршен':'bg-b','Завршена':'bg-b',
+    'Откажана':'bg-r','Откажан':'bg-r',
+    'Сервис':'bg-o','Неактивен':'bg-gray','Неактивен':'bg-gray'
+  };
+  return `<span class="badge ${m[s]||'bg-gray'}">${s}</span>`;
+}
+
+function setLN(n){
+  const el=document.getElementById('lnums');
+  el.innerHTML='';
+  for(let i=1;i<=Math.max(n,35);i++) el.innerHTML+=`<div class="ln">${i}</div>`;
+}
+
+// ════════════════════════════════════════
+//  NAV
+// ════════════════════════════════════════
+
+function switchTab(el,id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  showPanel(id);
+  document.querySelectorAll('.sb-item').forEach(s=>{
+    const oc=s.getAttribute('onclick')||'';
+    s.classList.toggle('active',oc.includes(`'${id}'`));
+  });
+}
+function switchSB(el,id){
+  if(!el) return;
+  document.querySelectorAll('.sb-item').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===id));
+  showPanel(id);
+}
+function showPanel(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  const p=document.getElementById('panel-'+id);
+  if(p) p.classList.add('active');
+  renderPanel(id);
+  setLN(40);
+  document.getElementById('sbStatus').textContent=`panel: ${id}.js`;
+}
+
+// ════════════════════════════════════════
+//  RENDER PANELS
+// ════════════════════════════════════════
+
+function renderPanel(id){
+  if(id==='dashboard') renderDashboard();
+  else if(id==='rezervacii') renderRezervacii(rezervacii);
+  else if(id==='polasoci') renderPolasoci(polasoci);
+  else if(id==='sedista') renderSedista();
+  else if(id==='linii') renderLinii();
+  else if(id==='vozila') renderVozila();
+  else if(id==='bileti') renderBileti();
+}
+
+// ─── DASHBOARD ───
+function renderDashboard(){
+  document.getElementById('dashTime').textContent=new Date().toLocaleString('mk-MK');
+  document.getElementById('dashTodayLabel').textContent=new Date().toLocaleDateString('mk-MK',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  const totalPriход = rezervacii.filter(r=>r.status!=='Откажана').reduce((a,r)=>a+r.price,0);
+  document.getElementById('dashStats').innerHTML=`
+    <div class="stat"><div class="stat-lbl">Резервации денес</div><div class="stat-val fn">${rezervacii.filter(r=>polasoci.find(p=>p.id===r.polasokId&&p.date===today)).length}</div><div class="stat-sub">Активни билети</div></div>
+    <div class="stat"><div class="stat-lbl">Поласоци денес</div><div class="stat-val num">${polasoci.filter(p=>p.date===today&&p.status==='Активен').length}</div><div class="stat-sub">Активни</div></div>
+    <div class="stat"><div class="stat-lbl">Вкупно патници</div><div class="stat-val str">${rezervacii.filter(r=>r.status==='Потврдена').length}</div><div class="stat-sub">Потврдени</div></div>
+    <div class="stat"><div class="stat-lbl">Приход</div><div class="stat-val" style="color:#bbb529;">${totalPriход.toLocaleString()} МКД</div><div class="stat-sub">Вкупно</div></div>
+  `;
+
+  const todayDep = polasoci.filter(p=>p.date===today).slice(0,6);
+  document.getElementById('dashDepartures').innerHTML = todayDep.length
+    ? todayDep.map(p=>`<tr>
+        <td class="num">${p.time}</td>
+        <td class="fn">${linijaLabel(p.linijaId)}</td>
+        <td class="str">${linii.find(l=>l.id===p.linijaId)?.do||'—'}</td>
+        <td>${statusBadge(p.status)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" style="color:#777;text-align:center;padding:10px;">// Нема поласоци</td></tr>';
+
+  document.getElementById('dashRecentRez').innerHTML = [...rezervacii].reverse().slice(0,5).map(r=>`<tr>
+    <td class="str">${r.name.split(' ')[0]}</td>
+    <td>${linijaLabel(polasoci.find(p=>p.id===r.polasokId)?.linijaId)}</td>
+    <td class="num">${polasoci.find(p=>p.id===r.polasokId)?.time||'—'}</td>
+    <td>${statusBadge(r.status)}</td>
+  </tr>`).join('');
+
+  document.getElementById('dashLinii').innerHTML = linii.filter(l=>l.active).slice(0,4).map(l=>`
+    <div class="stat">
+      <div style="font-size:11px;font-weight:500;color:var(--fn);margin-bottom:4px;">${l.od} → ${l.do}</div>
+      <div style="font-size:10px;color:#555;">${l.km} km · ${l.dur}</div>
+      <div style="margin-top:4px;font-size:12px;color:var(--str);font-weight:600;">${l.price} МКД</div>
+    </div>`).join('');
+}
+
+// ─── REZERVACII ───
+function renderRezervacii(data){
+  // populate filter
+  const sel=document.getElementById('filterLinijaSelect');
+  if(sel.options.length<=1){
+    linii.forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=`${l.od} → ${l.do}`;sel.appendChild(o);});
+  }
+  document.getElementById('rezBody').innerHTML = data.map(r=>{
+    const p=polasoci.find(x=>x.id===r.polasokId);
+    const l=p?linii.find(x=>x.id===p.linijaId):null;
+    return `<tr>
+      <td class="num">${r.id}</td>
+      <td class="str">${r.name}</td>
+      <td style="color:#555;font-size:10px;">${r.phone}</td>
+      <td class="fn">${l?`${l.od} → ${l.do}`:'—'}</td>
+      <td class="num">${p?`${p.date} ${p.time}`:'—'}</td>
+      <td style="text-align:center;" class="num">${r.seat}</td>
+      <td><span class="badge bg-gray">${r.type}</span></td>
+      <td class="str">${r.price.toLocaleString()} МКД</td>
+      <td>${statusBadge(r.status)}</td>
+      <td style="display:flex;gap:4px;flex-wrap:wrap;">
+        <button class="btn btn-p" style="font-size:10px;padding:2px 6px;" onclick="printTicket(${r.id})">🎫</button>
+        <button class="btn btn-g" style="font-size:10px;padding:2px 6px;" onclick="editRez(${r.id})">✎</button>
+        <button class="btn btn-d" style="font-size:10px;padding:2px 6px;" onclick="deleteRez(${r.id})">✕</button>
+      </td>
+    </tr>`;}).join('');
+  document.getElementById('sbRezCount').textContent=`${data.length} резервации`;
+}
+
+function filterRez(status){
+  renderRezervacii(status?rezervacii.filter(r=>r.status===status):rezervacii);
+}
+function filterRezLinija(lId){
+  if(!lId){renderRezervacii(rezervacii);return;}
+  const ids=polasoci.filter(p=>p.linijaId==lId).map(p=>p.id);
+  renderRezervacii(rezervacii.filter(r=>ids.includes(r.polasokId)));
+}
+
+// ─── POLASOCI ───
+function renderPolasoci(data){
+  document.getElementById('polasociBody').innerHTML = data.map(p=>{
+    const l=linii.find(x=>x.id===p.linijaId);
+    const v=vozila.find(x=>x.id===p.voziloId);
+    const bookedCount=p.booked.length;
+    const cap=v?v.cap:50;
+    const pct=Math.round(bookedCount/cap*100);
+    return `<div class="tt-row">
+      <div class="tt-cell num">${p.time}</div>
+      <div class="tt-cell fn">${l?`${l.od} → ${l.do}`:'—'}<span style="color:#777;font-size:10px;margin-left:6px;">${l&&l.stops?'via '+l.stops:''}</span></div>
+      <div class="tt-cell" style="font-size:10px;color:#555;">${v?v.reg:'—'}</div>
+      <div class="tt-cell" style="font-size:10px;">${p.vozac}</div>
+      <div class="tt-cell">
+        <div style="display:flex;align-items:center;gap:5px;">
+          <div style="flex:1;height:4px;background:#ececec;border-radius:2px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${pct>85?'#bc3f3c':pct>60?'#bbb529':'#3d6b3d'};transition:width .3s;"></div></div>
+          <span style="font-size:9px;color:#555;">${bookedCount}/${cap}</span>
+        </div>
+      </div>
+      <div class="tt-cell str">${p.price} МКД</div>
+      <div class="tt-cell" style="border-right:none;">${statusBadge(p.status)}</div>
+    </div>`;}).join('');
+}
+
+function filterPolasoci(){
+  const d=document.getElementById('polasokDateFilter').value;
+  renderPolasoci(d?polasoci.filter(p=>p.date===d):polasoci);
+}
+
+// ─── SEDISTA ───
+let selectedSeats=[], currentPolasokForSeats=null;
+
+function renderSedista(){
+  const sel=document.getElementById('polasokForSeats');
+  if(sel.options.length<=1){
+    polasoci.filter(p=>p.status==='Активен').forEach(p=>{
+      const o=document.createElement('option');
+      o.value=p.id;
+      o.textContent=`${polasokLabel(p.id)}`;
+      sel.appendChild(o);
+    });
+  }
+  document.getElementById('seatMapGrid').innerHTML='<div style="color:#777;font-size:10px;text-align:center;padding:20px;">// Изберете поласок</div>';
+}
+
+function loadSeatMap(pId){
+  selectedSeats=[];
+  if(!pId){document.getElementById('seatMapGrid').innerHTML='';return;}
+  const p=polasoci.find(x=>x.id==pId);
+  const v=p?vozila.find(x=>x.id===p.voziloId):null;
+  const cap=v?v.cap:50;
+  const booked=p?p.booked:[];
+  currentPolasokForSeats=p;
+
+  let html='';
+  for(let row=0;row<Math.ceil(cap/4);row++){
+    html+='<div class="bus-aisle">';
+    html+='<div class="seat-group">';
+    for(let col=0;col<2;col++){
+      const n=row*4+col+1;
+      if(n>cap){html+='<div class="seat" style="opacity:0;pointer-events:none;"></div>';continue;}
+      const isTaken=booked.includes(n);
+      html+=`<div class="seat${isTaken?' taken':''}" id="seat-${n}" onclick="toggleSeat(${n},${p.price})">${n}</div>`;
+    }
+    html+='</div>';
+    html+='<div class="seat aisle-gap"></div>';
+    html+='<div class="seat-group">';
+    for(let col=2;col<4;col++){
+      const n=row*4+col+1;
+      if(n>cap){html+='<div class="seat" style="opacity:0;pointer-events:none;"></div>';continue;}
+      const isTaken=booked.includes(n);
+      html+=`<div class="seat${isTaken?' taken':''}" id="seat-${n}" onclick="toggleSeat(${n},${p.price})">${n}</div>`;
+    }
+    html+='</div>';
+    html+='</div>';
+  }
+  document.getElementById('seatMapGrid').innerHTML=html;
+  updateSeatInfo();
+}
+
+function toggleSeat(n, price){
+  const el=document.getElementById('seat-'+n);
+  if(!el||el.classList.contains('taken')) return;
+  if(selectedSeats.includes(n)){
+    selectedSeats=selectedSeats.filter(s=>s!==n);
+    el.classList.remove('selected');
+  } else {
+    selectedSeats.push(n);
+    el.classList.add('selected');
+  }
+  updateSeatInfo();
+}
+
+function updateSeatInfo(){
+  const p=currentPolasokForSeats;
+  const list=document.getElementById('selectedSeatsList');
+  if(selectedSeats.length===0){
+    list.innerHTML='<span style="color:#777;">// Кликни на седиште за да го избереш</span>';
+    document.getElementById('seatTotal').textContent='0';
+    return;
+  }
+  list.innerHTML=selectedSeats.map(s=>`<span class="selected-seat-tag">Седиште ${s}</span>`).join('');
+  document.getElementById('seatTotal').textContent=((p?p.price:0)*selectedSeats.length).toLocaleString();
+}
+
+function bookSelectedSeats(){
+  if(!currentPolasokForSeats){alert('Изберете поласок!');return;}
+  if(selectedSeats.length===0){alert('Изберете барем едно седиште!');return;}
+  const name=document.getElementById('seat-name').value.trim();
+  const phone=document.getElementById('seat-phone').value.trim();
+  if(!name){alert('Внесете го името на патникот!');return;}
+
+  selectedSeats.forEach(s=>{
+    const newR={
+      id:rezervacii.length+1,
+      name,phone,
+      polasokId:currentPolasokForSeats.id,
+      seat:s,
+      type:'Еднонасочен',
+      price:currentPolasokForSeats.price,
+      status:'Потврдена',
+      note:''
+    };
+    rezervacii.push(newR);
+    if(!currentPolasokForSeats.booked.includes(s)) currentPolasokForSeats.booked.push(s);
+  });
+
+  alert(`✅ Успешно резервирани ${selectedSeats.length} седишта за ${name}!`);
+  selectedSeats=[];
+  loadSeatMap(currentPolasokForSeats.id);
+  document.getElementById('seat-name').value='';
+  document.getElementById('seat-phone').value='';
+  updateCounts();
+}
+
+// ─── LINII ───
+function renderLinii(){
+  document.getElementById('liniiCards').innerHTML=linii.map(l=>`
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title" style="font-size:13px;">⇄ ${l.od} → ${l.do}</div>
+          <div class="card-sub">${l.km} km · ${l.dur} · ${l.freq}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          ${statusBadge(l.active?'Активен':'Неактивен')}
+          <button class="btn btn-d" style="font-size:10px;padding:2px 6px;" onclick="deleteLinija(${l.id})">✕</button>
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-item"><span class="info-lbl">Цена</span><span class="info-val str">${l.price} МКД</span></div>
+        <div class="info-item"><span class="info-lbl">Меѓупостојки</span><span class="info-val" style="font-size:10px;">${l.stops||'—'}</span></div>
+        <div class="info-item"><span class="info-lbl">Поласоци денес</span><span class="info-val num">${polasoci.filter(p=>p.linijaId===l.id&&p.date===today).length}</span></div>
+        <div class="info-item"><span class="info-lbl">Вкупно резервации</span><span class="info-val fn">${rezervacii.filter(r=>polasoci.find(p=>p.id===r.polasokId&&p.linijaId===l.id)).length}</span></div>
+      </div>
+    </div>`).join('');
+}
+
+// ─── VOZILA ───
+function renderVozila(){
+  document.getElementById('vozilaBody').innerHTML=vozila.map(v=>`<tr>
+    <td class="num">${v.reg}</td>
+    <td class="fn">${v.model}</td>
+    <td style="text-align:center;" class="num">${v.cap}</td>
+    <td><span class="badge bg-gray">${v.fuel}</span></td>
+    <td style="color:${new Date(v.nextService)<new Date()?'#bc3f3c':'#555'};font-size:10px;">${v.nextService}</td>
+    <td>${statusBadge(v.status)}</td>
+    <td><button class="btn btn-d" style="font-size:10px;padding:2px 6px;" onclick="deleteVozilo(${v.id})">✕</button></td>
+  </tr>`).join('');
+}
+
+// ─── BILETI ───
+function renderBileti(){
+  document.getElementById('biletiList').innerHTML=rezervacii.filter(r=>r.status!=='Откажана').map(r=>{
+    const p=polasoci.find(x=>x.id===r.polasokId);
+    const l=p?linii.find(x=>x.id===p.linijaId):null;
+    const bId='BUS-'+String(r.id).padStart(4,'0');
+    return `<div class="ticket" style="margin-bottom:8px;">
+      <div class="ticket-hdr">
+        <div>
+          <div class="ticket-id">${bId}</div>
+          <div style="font-size:10px;color:#555;margin-top:2px;">${r.type} · Седиште ${r.seat}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          ${statusBadge(r.status)}
+          <div class="qr">QR<br>${bId}</div>
+        </div>
+      </div>
+      <div class="ticket-route">
+        <div class="ticket-city fn">${l?l.od:'—'}</div>
+        <div class="ticket-arrow">→</div>
+        <div class="ticket-city fn">${l?l.do:'—'}</div>
+        <div style="margin-left:auto;font-size:16px;font-weight:700;color:var(--str);">${r.price.toLocaleString()} МКД</div>
+      </div>
+      <div class="info-row">
+        <div class="info-item"><span class="info-lbl">Патник</span><span class="info-val str">${r.name}</span></div>
+        <div class="info-item"><span class="info-lbl">Телефон</span><span class="info-val">${r.phone}</span></div>
+        <div class="info-item"><span class="info-lbl">Датум</span><span class="info-val num">${p?p.date:'—'}</span></div>
+        <div class="info-item"><span class="info-lbl">Поласок</span><span class="info-val num">${p?p.time:'—'}</span></div>
+        ${l&&l.stops?`<div class="info-item"><span class="info-lbl">Via</span><span class="info-val" style="font-size:10px;">${l.stops}</span></div>`:''}
+      </div>
+      <div style="margin-top:8px;display:flex;gap:6px;">
+        <button class="btn btn-p" style="font-size:10px;padding:2px 8px;" onclick="window.print()">🖨 Печати</button>
+        <button class="btn btn-d" style="font-size:10px;padding:2px 8px;" onclick="cancelTicket(${r.id})">✕ Откажи</button>
+      </div>
+    </div>`;}).join('');
+}
+
+// ════════════════════════════════════════
+//  MODALS
+// ════════════════════════════════════════
+
+function openModal(id){
+  // populate selects
+  if(id==='addRez'||id==='addPolasok'){
+    const sel=document.getElementById('r-polasok');
+    if(sel){sel.innerHTML='<option value="">-- Изберете поласок --</option>';
+      polasoci.filter(p=>p.status==='Активен').forEach(p=>{
+        const o=document.createElement('option');o.value=p.id;
+        o.textContent=polasokLabel(p.id);sel.appendChild(o);});}
+  }
+  if(id==='addPolasok'){
+    const sl=document.getElementById('p-linija');
+    sl.innerHTML='<option value="">-- Изберете линија --</option>';
+    linii.filter(l=>l.active).forEach(l=>{const o=document.createElement('option');o.value=l.id;o.textContent=`${l.od} → ${l.do}`;sl.appendChild(o);});
+    const sv=document.getElementById('p-vozilo');
+    sv.innerHTML='<option value="">-- Изберете возило --</option>';
+    vozila.filter(v=>v.status==='Активен').forEach(v=>{const o=document.createElement('option');o.value=v.id;o.textContent=`${v.reg} — ${v.model}`;sv.appendChild(o);});
+    document.getElementById('p-date').value=today;
+  }
+  document.getElementById('modal-'+id).classList.add('open');
+}
+function closeModal(id){
+  document.getElementById('modal-'+id).classList.remove('open');
+}
+document.querySelectorAll('.overlay').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');});
+});
+
+function saveRez(){
+  const name=document.getElementById('r-name').value.trim();
+  if(!name){alert('Внесете патник!');return;}
+  const pId=parseInt(document.getElementById('r-polasok').value);
+  if(!pId){alert('Изберете поласок!');return;}
+  const seat=parseInt(document.getElementById('r-seat').value)||0;
+  const p=polasoci.find(x=>x.id===pId);
+  if(p&&p.booked.includes(seat)){alert(`Седиштe ${seat} е веќе зафатено!`);return;}
+  const r={
+    id:rezervacii.length+1,
+    name,phone:document.getElementById('r-phone').value,
+    polasokId:pId,seat,
+    type:document.getElementById('r-type').value,
+    price:parseInt(document.getElementById('r-price').value)||0,
+    status:document.getElementById('r-status').value,
+    note:document.getElementById('r-note').value
+  };
+  rezervacii.push(r);
+  if(p&&seat&&!p.booked.includes(seat)) p.booked.push(seat);
+  closeModal('addRez');
+  renderRezervacii(rezervacii);
+  updateCounts();
+}
+
+function savePolasok(){
+  const lId=parseInt(document.getElementById('p-linija').value);
+  if(!lId){alert('Изберете линија!');return;}
+  const vId=parseInt(document.getElementById('p-vozilo').value)||null;
+  polasoci.push({
+    id:polasoci.length+1,
+    linijaId:lId,
+    date:document.getElementById('p-date').value,
+    time:document.getElementById('p-time').value,
+    voziloId:vId,
+    vozac:document.getElementById('p-vozac').value,
+    price:parseInt(document.getElementById('p-price').value)||0,
+    status:document.getElementById('p-status').value,
+    booked:[]
+  });
+  closeModal('addPolasok');
+  renderPolasoci(polasoci);
+  updateCounts();
+}
+
+function saveLinija(){
+  const od=document.getElementById('l-od').value.trim();
+  const do_=document.getElementById('l-do').value.trim();
+  if(!od||!do_){alert('Внесете тргнувачко место и дестинација!');return;}
+  linii.push({
+    id:linii.length+1,od,do:do_,
+    km:parseInt(document.getElementById('l-km').value)||0,
+    dur:document.getElementById('l-dur').value,
+    price:parseInt(document.getElementById('l-price').value)||0,
+    freq:document.getElementById('l-freq').value,
+    stops:document.getElementById('l-stops').value,
+    active:true
+  });
+  closeModal('addLinija');
+  renderLinii();
+  updateCounts();
+}
+
+function saveVozilo(){
+  const reg=document.getElementById('v-reg').value.trim();
+  if(!reg){alert('Внесете регистарски број!');return;}
+  vozila.push({
+    id:vozila.length+1,
+    reg,model:document.getElementById('v-model').value,
+    cap:parseInt(document.getElementById('v-cap').value)||50,
+    fuel:document.getElementById('v-fuel').value,
+    nextService:document.getElementById('v-service').value,
+    status:document.getElementById('v-status').value
+  });
+  closeModal('addVozilo');
+  renderVozila();
+  updateCounts();
+}
+
+// ════════════════════════════════════════
+//  ACTIONS
+// ════════════════════════════════════════
+
+function deleteRez(id){
+  if(!confirm('Откажи резервација #'+id+'?')) return;
+  const i=rezervacii.findIndex(r=>r.id===id);
+  if(i>-1){
+    const r=rezervacii[i];
+    const p=polasoci.find(x=>x.id===r.polasokId);
+    if(p) p.booked=p.booked.filter(s=>s!==r.seat);
+    rezervacii[i].status='Откажана';
+  }
+  renderRezervacii(rezervacii);
+}
+
+function editRez(id){
+  const r=rezervacii.find(x=>x.id===id);
+  if(!r) return;
+  openModal('addRez');
+  setTimeout(()=>{
+    document.getElementById('r-name').value=r.name;
+    document.getElementById('r-phone').value=r.phone;
+    document.getElementById('r-seat').value=r.seat;
+    document.getElementById('r-price').value=r.price;
+    document.getElementById('r-note').value=r.note;
+  },50);
+}
+
+function printTicket(id){
+  const r=rezervacii.find(x=>x.id===id);
+  if(!r) return;
+  const p=polasoci.find(x=>x.id===r.polasokId);
+  const l=p?linii.find(x=>x.id===p.linijaId):null;
+  const bId='BUS-'+String(r.id).padStart(4,'0');
+  alert(`🎫 БИЛЕТ ${bId}\n${'═'.repeat(30)}\n${l?`${l.od} → ${l.do}`:'—'}\nПатник: ${r.name}\nДатум: ${p?p.date:'—'} ${p?p.time:''}\nСедиште: ${r.seat}\nВид: ${r.type}\nЦена: ${r.price} МКД\nСтатус: ${r.status}`);
+}
+
+function cancelTicket(id){
+  if(!confirm('Откажи билет?')) return;
+  const r=rezervacii.find(x=>x.id===id);
+  if(r){r.status='Откажана';const p=polasoci.find(x=>x.id===r.polasokId);if(p)p.booked=p.booked.filter(s=>s!==r.seat);}
+  renderBileti();
+}
+
+function deleteLinija(id){
+  if(!confirm('Бриши линија?')) return;
+  const i=linii.findIndex(l=>l.id===id);
+  if(i>-1) linii[i].active=false;
+  renderLinii(); updateCounts();
+}
+function deleteVozilo(id){
+  if(!confirm('Бриши возило?')) return;
+  const i=vozila.findIndex(v=>v.id===id);
+  if(i>-1) vozila.splice(i,1);
+  renderVozila(); updateCounts();
+}
+
+function globalSearch(q){
+  q=q.toLowerCase();
+  if(!q){return;}
+  const res=rezervacii.filter(r=>
+    r.name.toLowerCase().includes(q)||
+    r.phone.toLowerCase().includes(q)||
+    polasokLabel(r.polasokId).toLowerCase().includes(q)
+  );
+  renderRezervacii(res);
+  switchSB(document.querySelectorAll('.sb-item')[1],'rezervacii');
+}
+
+function printAll(){alert('🖨 Извештај за сите билети се испраќа на печатач...');}
+
+// ════════════════════════════════════════
+//  COUNTS & CLOCK
+// ════════════════════════════════════════
+
+function updateCounts(){
+  document.getElementById('sb-cnt-r').textContent=rezervacii.filter(r=>r.status!=='Откажана').length;
+  document.getElementById('sb-cnt-p').textContent=polasoci.filter(p=>p.status==='Активен').length;
+  document.getElementById('sb-cnt-l').textContent=linii.filter(l=>l.active).length;
+  document.getElementById('sb-cnt-v').textContent=vozila.filter(v=>v.status==='Активен').length;
+}
+
+function tick(){
+  const now=new Date();
+  const ts=now.toLocaleTimeString('mk-MK');
+  document.getElementById('sbClock').textContent=ts;
+  document.getElementById('toolbarTime').textContent=now.toLocaleDateString('mk-MK',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+ts;
+}
+setInterval(tick,1000); tick();
+
+// ════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════
+
+updateCounts();
+renderPanel('dashboard');
+setLN(40);
+</script>
+</body>
+</html>
